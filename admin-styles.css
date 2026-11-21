@@ -398,6 +398,7 @@ table img.thumbnail {
     vertical-align: middle;
 }
 
+#reportesSeccion table td:nth-child(2),
 #reportesSeccion table td:nth-child(3),
 #reportesSeccion table td:last-child {
     white-space: normal;

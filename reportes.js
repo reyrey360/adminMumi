@@ -326,7 +326,7 @@ function renderizarAlertasStockPorTalla() {
                 <td><strong>${escapeHtml(a.referencia)}</strong></td>
                 <td>${escapeHtml(a.nombre)}</td>
                 <td>${escapeHtml(a.categoria)}</td>
-                <td>${badges}</td>
+                <td><div style="display: flex; flex-wrap: wrap; gap: 4px;">${badges}</div></td>
             </tr>
         `;
     }).join('');

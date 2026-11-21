@@ -17,7 +17,7 @@ const CONFIG = {
     direccion: 'C.C. La 26, Carrera 26 #30-25 Local 2, Palmira',
     telefono: '316 254 5794',
     email: 'muminita-0405@hotmail.com',
-    website: 'www.muminita.com',
+    website: 'https://muminita.vercel.app/',
     
     // Paginación
     itemsPorPagina: 20,

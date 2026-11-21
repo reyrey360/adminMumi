@@ -2304,7 +2304,7 @@ window.imprimirCertificadoLey1581 = (id) => {
                 <div class="data-row"><span class="label">Versión de Política:</span> v${consent.politica_version || '1.0'}</div>
                 
                 <div class="legal-text">
-                    MumiNita hace constar que el titular de los datos personales arriba mencionados ha otorgado su autorización previa, expresa e informada para el tratamiento de su información personal, de acuerdo con la Ley 1581 de 2012 de protección de datos personales de Colombia. Esta autorización fue recolectada de manera digital a través de nuestro portal web muminita.com.
+                    MumiNita hace constar que el titular de los datos personales arriba mencionados ha otorgado su autorización previa, expresa e informada para el tratamiento de su información personal, de acuerdo con la Ley 1581 de 2012 de protección de datos personales de Colombia. Esta autorización fue recolectada de manera digital a través de nuestro portal web https://muminita.vercel.app/.
                 </div>
             </div>
             <div class="footer">

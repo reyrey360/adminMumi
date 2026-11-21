@@ -583,43 +583,42 @@
                 </table>
             </div>
 
-            <!-- Top Prendas Más Vendidas y Alertas de Bajo Stock por Talla -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1.5rem;">
-                <div style="background: #fff; border-radius: 10px; padding: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto;">
-                    <h3 style="margin-top: 0;"><i class="fas fa-trophy" style="color: #f39c12;"></i> Top 10 Prendas Más Vendidas</h3>
-                    <table class="products-table">
-                        <thead>
-                            <tr>
-                                <th style="text-align: center;">#</th>
-                                <th>Producto</th>
-                                <th>Tallas top</th>
-                                <th style="text-align: center;">Unds</th>
-                                <th style="text-align: right;">Ingresos</th>
-                            </tr>
-                        </thead>
-                        <tbody id="repTopProductosBody">
-                            <tr><td colspan="5" class="text-center">Cargando...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
+            <!-- Top 10 Prendas Más Vendidas -->
+            <div style="background: #fff; border-radius: 10px; padding: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 1.5rem; overflow-x: auto;">
+                <h3 style="margin-top: 0;"><i class="fas fa-trophy" style="color: #f39c12;"></i> Top 10 Prendas Más Vendidas</h3>
+                <table class="products-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align: center; width: 50px;">#</th>
+                            <th>Producto</th>
+                            <th>Tallas top</th>
+                            <th style="text-align: center;">Unds</th>
+                            <th style="text-align: right;">Ingresos</th>
+                        </tr>
+                    </thead>
+                    <tbody id="repTopProductosBody">
+                        <tr><td colspan="5" class="text-center">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
 
-                <div style="background: #fff; border-radius: 10px; padding: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto;">
-                    <h3 style="margin-top: 0;"><i class="fas fa-exclamation-triangle" style="color: #dc3545;"></i> Alertas de Bajo Stock por Talla (≤ 2 und)</h3>
-                    <div id="repResumenTallasCriticas" style="margin-bottom: 10px; font-size: 13px;"></div>
-                    <table class="products-table">
-                        <thead>
-                            <tr>
-                                <th>Ref</th>
-                                <th>Producto</th>
-                                <th>Categoría</th>
-                                <th>Tallas Críticas / Agotadas</th>
-                            </tr>
-                        </thead>
-                        <tbody id="repBajoStockTallasBody">
-                            <tr><td colspan="4" class="text-center">Cargando...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
+            <!-- Alertas de Bajo Stock por Talla -->
+            <div style="background: #fff; border-radius: 10px; padding: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto;">
+                <h3 style="margin-top: 0;"><i class="fas fa-exclamation-triangle" style="color: #dc3545;"></i> Alertas de Bajo Stock por Talla (≤ 2 und)</h3>
+                <div id="repResumenTallasCriticas" style="margin-bottom: 12px; font-size: 13px; line-height: 1.8;"></div>
+                <table class="products-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 90px;">Ref</th>
+                            <th style="min-width: 180px;">Producto</th>
+                            <th style="width: 130px;">Categoría</th>
+                            <th>Tallas Críticas / Agotadas</th>
+                        </tr>
+                    </thead>
+                    <tbody id="repBajoStockTallasBody">
+                        <tr><td colspan="4" class="text-center">Cargando...</td></tr>
+                    </tbody>
+                </table>
             </div>
         </section>
 
