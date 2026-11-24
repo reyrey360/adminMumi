@@ -4,6 +4,7 @@
 // ==========================================
 
 let reportesFacturasCache = [];
+let reportesAbonosCache = [];
 let reportesInitialized = false;
 
 function getLocalDateISO(dateObj = new Date()) {
@@ -54,16 +55,20 @@ function inicializarModuloReportes() {
 async function cargarDatosReportes() {
     try {
         showToast('Actualizando reportes y cierre de caja...', 'info');
-        const response = await fetch(
-            `${CONFIG.supabaseUrl}/rest/v1/facturas?select=*&order=fecha_creacion.desc`,
-            {
+        const [resFact, resAbonos] = await Promise.all([
+            fetch(`${CONFIG.supabaseUrl}/rest/v1/facturas?select=*&order=fecha_creacion.desc`, {
                 method: 'GET',
                 headers: supabase.getHeaders()
-            }
-        );
+            }),
+            fetch(`${CONFIG.supabaseUrl}/rest/v1/abonos_separado?select=*&order=fecha.desc`, {
+                method: 'GET',
+                headers: supabase.getHeaders()
+            }).catch(() => ({ ok: false }))
+        ]);
 
-        if (!response.ok) throw new Error('Error consultando facturas para reportes');
-        reportesFacturasCache = (await response.json()) || [];
+        if (!resFact.ok) throw new Error('Error consultando facturas para reportes');
+        reportesFacturasCache = (await resFact.json()) || [];
+        reportesAbonosCache = (resAbonos && resAbonos.ok) ? ((await resAbonos.json()) || []) : [];
 
         renderizarCierreDeCaja();
         renderizarTopMasVendidas();
@@ -87,12 +92,27 @@ function getFacturasFiltradasPorRango() {
     });
 }
 
+function getAbonosFiltradosPorRango() {
+    const inicioStr = document.getElementById('reporteFechaInicio')?.value;
+    const finStr = document.getElementById('reporteFechaFin')?.value;
+
+    return reportesAbonosCache.filter(a => {
+        if (!a.fecha) return false;
+        const fechaLocal = getLocalDateISO(new Date(a.fecha));
+        if (inicioStr && fechaLocal < inicioStr) return false;
+        if (finStr && fechaLocal > finStr) return false;
+        return true;
+    });
+}
+
 function renderizarCierreDeCaja() {
     const facturasRango = getFacturasFiltradasPorRango();
+    const abonosRango = getAbonosFiltradosPorRango();
     const activas = facturasRango.filter(f => (f.estado || 'activa') === 'activa');
     const anuladas = facturasRango.filter(f => f.estado === 'anulada');
 
-    let totalVendido = 0;
+    let totalFacturas = 0;
+    let totalAbonos = 0;
     let totalDescuentos = 0;
     const porMetodo = {};
     const porVendedor = {};
@@ -100,7 +120,7 @@ function renderizarCierreDeCaja() {
     activas.forEach(f => {
         const total = parseFloat(f.total || 0);
         const desc = parseFloat(f.descuento || 0);
-        totalVendido += total;
+        totalFacturas += total;
         totalDescuentos += desc;
 
         const metodo = (f.metodo_pago || 'efectivo').toLowerCase().trim();
@@ -115,13 +135,33 @@ function renderizarCierreDeCaja() {
         porVendedor[vendedor].descuentos += desc;
     });
 
+    // Sumar abonos reales recibidos en el rango (entran al flujo de caja del día)
+    abonosRango.forEach(a => {
+        const monto = parseFloat(a.monto || 0);
+        totalAbonos += monto;
+
+        const metodo = (a.metodo_pago || 'efectivo').toLowerCase().trim();
+        if (!porMetodo[metodo]) porMetodo[metodo] = { cantidad: 0, total: 0 };
+        porMetodo[metodo].cantidad += 1;
+        porMetodo[metodo].total += monto;
+
+        const vendedor = a.vendedor_email || 'Sin registrar';
+        if (!porVendedor[vendedor]) porVendedor[vendedor] = { cantidad: 0, total: 0, descuentos: 0 };
+        porVendedor[vendedor].cantidad += 1;
+        porVendedor[vendedor].total += monto;
+    });
+
+    const totalRealCaja = totalFacturas + totalAbonos;
+
     // Tarjetas principales
     const elTotal = document.getElementById('repTotalVendido');
+    const elAbonos = document.getElementById('repTotalAbonos');
     const elActivas = document.getElementById('repCantVentas');
     const elDescuentos = document.getElementById('repTotalDescuentos');
     const elAnuladas = document.getElementById('repCantAnuladas');
 
-    if (elTotal) elTotal.textContent = `$${parseInt(totalVendido).toLocaleString('es-CO')}`;
+    if (elTotal) elTotal.textContent = `$${parseInt(totalRealCaja).toLocaleString('es-CO')}`;
+    if (elAbonos) elAbonos.textContent = `$${parseInt(totalAbonos).toLocaleString('es-CO')}`;
     if (elActivas) elActivas.textContent = activas.length;
     if (elDescuentos) elDescuentos.textContent = `$${parseInt(totalDescuentos).toLocaleString('es-CO')}`;
     if (elAnuladas) elAnuladas.textContent = anuladas.length;

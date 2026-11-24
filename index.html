@@ -84,6 +84,9 @@
                 <button id="billingBtn" class="btn-primary" style="background: #28a745;">
                     <i class="fas fa-file-invoice"></i> Facturación
                 </button>
+                <button id="separadosBtn" class="btn-primary" style="background: #17a2b8;">
+                    <i class="fas fa-clipboard-list"></i> Separados / Pedidos
+                </button>
                 <button id="clientesBtn" class="btn-primary" style="background: #007bff;">
                     <i class="fas fa-users"></i> Clientes
                 </button>
@@ -499,7 +502,14 @@
                     <i class="fas fa-cash-register" style="color: #28a745;"></i>
                     <div>
                         <h3 id="repTotalVendido">$0</h3>
-                        <p>Total Vendido (Activas)</p>
+                        <p>Total Real en Caja</p>
+                    </div>
+                </div>
+                <div class="stat-card" style="border-left: 4px solid #17a2b8;">
+                    <i class="fas fa-hand-holding-usd" style="color: #17a2b8;"></i>
+                    <div>
+                        <h3 id="repTotalAbonos">$0</h3>
+                        <p>Abonos Separados</p>
                     </div>
                 </div>
                 <div class="stat-card" style="border-left: 4px solid #007bff;">
@@ -622,7 +632,289 @@
             </div>
         </section>
 
+        <!-- Módulo de Separados y Órdenes de Pedido (Inventario + Confección Personalizada) -->
+        <section id="separadosSeccion" class="hidden" style="padding: 1.5rem 2rem; max-width: 1400px; margin: 0 auto;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                <h2 style="margin: 0;"><i class="fas fa-clipboard-list" style="color: #17a2b8;"></i> Separados y Órdenes de Pedido</h2>
+            </div>
+
+            <!-- Formulario Nuevo Separado / Orden de Pedido -->
+            <div class="invoice-form-container" style="margin-bottom: 2rem;">
+                <form id="separadoForm">
+                    <div class="form-section">
+                        <h3>1. Datos del Cliente</h3>
+                        <div class="client-search-section" style="margin-bottom: 1rem;">
+                            <label style="font-weight: 600; display: block; margin-bottom: 0.4rem;">
+                                <i class="fas fa-search"></i> Buscar Cliente Existente
+                            </label>
+                            <input type="text" id="sepClientSearchInput" placeholder="Buscar por nombre, identificación o teléfono..."
+                                style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                            <div id="sepClientSearchResults" class="search-results-dropdown" style="display: none;"></div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Nombre Cliente *</label>
+                                <input type="text" id="sepClientName" required placeholder="Nombre completo">
+                            </div>
+                            <div class="form-group">
+                                <label>Tipo ID *</label>
+                                <select id="sepIdType" required>
+                                    <option value="">Seleccionar</option>
+                                    <option value="CC">Cédula Ciudadanía</option>
+                                    <option value="CE">Cédula Extranjería</option>
+                                    <option value="TI">Tarjeta Identidad</option>
+                                    <option value="RC">Registro Civil</option>
+                                    <option value="NIT">NIT</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Número ID *</label>
+                                <input type="text" id="sepIdNumber" required placeholder="Número de identificación">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Teléfono (WhatsApp)</label>
+                                <input type="text" id="sepPhone" placeholder="3161234567">
+                            </div>
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" id="sepEmail" placeholder="correo@email.com">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>2. Agregar Prendas (Inventario o Confección Desde Cero)</h3>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 1rem;">
+                            <button type="button" id="btnSepModoInventario" class="btn-primary" style="background: #17a2b8;">
+                                <i class="fas fa-box"></i> Desde Inventario (Aparta Stock)
+                            </button>
+                            <button type="button" id="btnSepModoPersonalizado" class="btn-primary" style="background: #6f42c1; opacity: 0.65;">
+                                <i class="fas fa-cut"></i> Prenda Personalizada / Confección (Desde cero)
+                            </button>
+                        </div>
+
+                        <!-- Panel 1: Desde Inventario -->
+                        <div id="sepPanelInventario" style="background: #f8f9fa; padding: 12px; border-radius: 8px; border: 1px solid #e0e0e0; margin-bottom: 1rem;">
+                            <div class="product-selector">
+                                <select id="sepProductSelector" style="flex: 2;">
+                                    <option value="">Seleccionar producto del inventario...</option>
+                                </select>
+                                <select id="sepProductSize" style="flex: 1;" disabled>
+                                    <option value="">Talla...</option>
+                                </select>
+                                <input type="number" id="sepProductQty" min="1" value="1" style="width: 80px;">
+                                <button type="button" id="btnSepAgregarInventario" class="btn-secondary">
+                                    <i class="fas fa-plus"></i> Agregar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Panel 2: Confección Personalizada -->
+                        <div id="sepPanelPersonalizado" class="hidden" style="background: #f8f4ff; padding: 12px; border-radius: 8px; border: 1px solid #d9c6f7; margin-bottom: 1rem;">
+                            <div class="form-row">
+                                <div class="form-group" style="flex: 2;">
+                                    <label>Descripción de la prenda *</label>
+                                    <input type="text" id="sepPersNombre" placeholder="Ej. Vestido primera comunión encaje marfil manga larga">
+                                </div>
+                                <div class="form-group" style="flex: 1.5;">
+                                    <label>Talla / Medidas exactas</label>
+                                    <input type="text" id="sepPersTalla" placeholder="Ej. Talla 8 - Pecho 66, Cintura 62, Largo 95">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group" style="flex: 2;">
+                                    <label>Color / Tela / Detalles / Accesorios</label>
+                                    <input type="text" id="sepPersColor" placeholder="Ej. Blanco perla, tul con perlas, incluye balaca">
+                                </div>
+                                <div class="form-group" style="width: 90px; flex: 0 0 90px;">
+                                    <label>Cant.</label>
+                                    <input type="number" id="sepPersQty" min="1" value="1">
+                                </div>
+                                <div class="form-group" style="flex: 1;">
+                                    <label>Precio Acordado ($) *</label>
+                                    <input type="text" inputmode="numeric" id="sepPersPrecio" placeholder="Ej. 180.000" oninput="formatPriceInputLive(this)">
+                                </div>
+                                <div class="form-group" style="display: flex; align-items: flex-end;">
+                                    <button type="button" id="btnSepAgregarPersonalizado" class="btn-primary" style="background: #6f42c1; width: 100%;">
+                                        <i class="fas fa-plus"></i> Agregar Personalizada
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tabla de prendas del separado -->
+                        <div style="overflow-x: auto;">
+                            <table class="products-table">
+                                <thead>
+                                    <tr>
+                                        <th>Tipo / Ref</th>
+                                        <th>Descripción y Especificaciones</th>
+                                        <th>Talla / Medidas</th>
+                                        <th style="text-align: center;">Cant</th>
+                                        <th>Precio Unit.</th>
+                                        <th>Subtotal</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sepItemsBody">
+                                    <tr><td colspan="7" class="text-center" style="color:#888;">Agrega prendas del inventario o personalizadas</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>3. Abono Inicial, Plazos y Condiciones</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Abono Inicial ($)</label>
+                                <input type="text" inputmode="numeric" id="sepAbonoInicial" placeholder="Ej. 50.000">
+                            </div>
+                            <div class="form-group">
+                                <label>Método de Pago del Abono</label>
+                                <select id="sepMetodoPago">
+                                    <option value="efectivo">Efectivo</option>
+                                    <option value="nequi">Nequi</option>
+                                    <option value="daviplata">Daviplata</option>
+                                    <option value="transferencia">Transferencia</option>
+                                    <option value="tarjeta">Tarjeta</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Fecha Estimada de Entrega</label>
+                                <input type="date" id="sepFechaEntrega">
+                            </div>
+                            <div class="form-group">
+                                <label>Fecha Límite de Pago *</label>
+                                <input type="date" id="sepFechaLimite" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Observaciones / Notas adicionales del pedido</label>
+                            <textarea id="sepObservaciones" rows="2" placeholder="Ej. Prueba el viernes, entregar con gancho y forro..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="invoice-totals">
+                        <div class="total-row" id="sepDescuentoRow" style="display: none; color: #28a745; font-weight: 600;">
+                            <span>Descuento dado:</span>
+                            <span id="sepDescuentoDisplay">-$0</span>
+                        </div>
+                        <div class="total-row">
+                            <span>TOTAL PEDIDO:</span>
+                            <span id="sepTotalDisplay">$0</span>
+                        </div>
+                        <div class="total-row" style="color: #28a745; font-weight: 600;">
+                            <span>ABONO INICIAL:</span>
+                            <span id="sepAbonoDisplay">$0</span>
+                        </div>
+                        <div class="total-row total-final" style="color: #dc3545;">
+                            <span>SALDO PENDIENTE:</span>
+                            <span id="sepSaldoDisplay">$0</span>
+                        </div>
+                    </div>
+
+                    <div class="invoice-actions">
+                        <button type="submit" class="btn-primary" style="background: #17a2b8;">
+                            <i class="fas fa-save"></i> Guardar Separado / Orden de Pedido
+                        </button>
+                    </div>
+
+                    <div id="lastSeparadoActions" class="hidden" style="margin-top: 15px; padding: 14px 18px; background: #e8f8f0; border: 1px solid #28a745; border-radius: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                        <span id="lastSeparadoSummary" style="font-weight: 600; color: #155724;"></span>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" id="btnLastSepWhatsApp" class="btn-primary" style="background: #25D366; border: none;">
+                                <i class="fab fa-whatsapp"></i> Enviar Comprobante por WhatsApp
+                            </button>
+                            <button type="button" id="btnLastSepPDF" class="btn-secondary">
+                                <i class="fas fa-file-pdf"></i> Ver / Descargar PDF
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Listado de Separados y Pedidos -->
+            <div style="background: #fff; border-radius: 10px; padding: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 1rem;">
+                    <h3 style="margin: 0;"><i class="fas fa-list"></i> Listado de Separados y Pedidos</h3>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <input type="text" id="sepBuscarInput" placeholder="Buscar cliente o consecutivo..." style="padding: 8px 10px; border: 1px solid #ddd; border-radius: 5px;">
+                        <select id="sepFiltroEstado" style="padding: 8px 10px; border: 1px solid #ddd; border-radius: 5px;">
+                            <option value="">Todos los estados</option>
+                            <option value="activos" selected>Solo Activos (Pendientes / Confección / Listos)</option>
+                            <option value="pendiente">Pendiente</option>
+                            <option value="en_confeccion">En confección</option>
+                            <option value="listo">Listo para entrega</option>
+                            <option value="entregado">Entregado y Pagado</option>
+                            <option value="cancelado">Cancelado</option>
+                        </select>
+                    </div>
+                </div>
+                <table class="products-table">
+                    <thead>
+                        <tr>
+                            <th>Consecutivo</th>
+                            <th>Cliente</th>
+                            <th>Fechas</th>
+                            <th>Total</th>
+                            <th>Abonado</th>
+                            <th>Saldo</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="separadosTableBody">
+                        <tr><td colspan="8" class="text-center">Cargando separados...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
     </div><!-- /adminPanel -->
+
+    <!-- Modal Registrar Abono -->
+    <div id="abonoModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 480px;">
+            <div class="modal-header">
+                <h2><i class="fas fa-hand-holding-usd" style="color: #28a745;"></i> Registrar Abono</h2>
+                <button type="button" id="cerrarAbonoModalBtn" class="btn-close">×</button>
+            </div>
+            <form id="formRegistrarAbono">
+                <p id="abonoTituloInfo" style="font-weight: 600; margin-bottom: 8px;"></p>
+                <p style="margin-bottom: 14px;">Saldo pendiente actual: <strong id="abonoSaldoActual" style="color: #dc3545; font-size: 16px;">$0</strong></p>
+                <div class="form-group">
+                    <label>Monto del Abono ($) *</label>
+                    <input type="text" inputmode="numeric" id="abonoMontoInput" required placeholder="Ej. 50.000">
+                </div>
+                <div class="form-group">
+                    <label>Método de Pago *</label>
+                    <select id="abonoMetodoPago">
+                        <option value="efectivo">Efectivo</option>
+                        <option value="nequi">Nequi</option>
+                        <option value="daviplata">Daviplata</option>
+                        <option value="transferencia">Transferencia</option>
+                        <option value="tarjeta">Tarjeta</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Observación</label>
+                    <input type="text" id="abonoObservacion" placeholder="Ej. Pago saldo final y entrega">
+                </div>
+                <div class="form-group" style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
+                    <input type="checkbox" id="abonoMarcarEntregado" checked style="width: auto;">
+                    <label for="abonoMarcarEntregado" style="margin: 0; cursor: pointer;">Si el saldo queda en $0, marcar como <strong>ENTREGADO Y PAGADO</strong> e imprimir recibo final</label>
+                </div>
+                <div class="form-actions">
+                    <button type="button" id="cancelarAbonoModalBtn" class="btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn-primary" style="background: #28a745;">Guardar Abono</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- Client Modal (Add/Edit) -->
     <div id="clienteModal" class="modal-overlay hidden">
@@ -820,6 +1112,7 @@
     <script src="factura-impresion.js"></script>
     <script src="clientes.js"></script>
     <script src="reportes.js"></script>
+    <script src="separados.js"></script>
     <script src="admin.js"></script>
 
     <!-- Inicializar inventario al cargar la página -->

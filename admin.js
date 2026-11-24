@@ -20,7 +20,8 @@ const PERMISOS = {
         puedeEditarCliente: true,
         puedeEliminarCliente: true,
         puedeEliminarFactura: true,
-        puedeVerReportes: true
+        puedeVerReportes: true,
+        puedeCancelarSeparado: true
     },
     operario: {
         puedeVerInventario: true,
@@ -31,7 +32,8 @@ const PERMISOS = {
         puedeEditarCliente: true,
         puedeEliminarCliente: false,
         puedeEliminarFactura: false,
-        puedeVerReportes: false
+        puedeVerReportes: false,
+        puedeCancelarSeparado: false
     },
     empleado: {
         puedeVerInventario: false,
@@ -42,7 +44,8 @@ const PERMISOS = {
         puedeEditarCliente: false,
         puedeEliminarCliente: false,
         puedeEliminarFactura: false,
-        puedeVerReportes: false
+        puedeVerReportes: false,
+        puedeCancelarSeparado: false
     }
 };
 
@@ -1087,6 +1090,7 @@ currentView = 'inventory'; // 'inventory' | 'billing' | 'clients' | 'legal'
 // Función unificada y segura para alternar secciones sin superposiciones
 function switchSection(targetSection) {
     const billingSection = document.getElementById('billingSection');
+    const separadosSeccion = document.getElementById('separadosSeccion');
     const clientesSeccion = document.getElementById('clientesSeccion');
     const secLegalWrapper = document.getElementById('secLegalWrapper');
     const reportesSeccion = document.getElementById('reportesSeccion');
@@ -1095,11 +1099,11 @@ function switchSection(targetSection) {
     const puedeVerInventario = hasPermission('puedeVerInventario');
     const puedeVerReportes = hasPermission('puedeVerReportes');
 
-    // Si es empleado (sin acceso a inventario), solo puede navegar entre billing y clients
+    // Si es empleado (sin acceso a inventario), puede navegar entre billing, separados y clients
     let nextSection;
     if (!puedeVerInventario) {
-        if (targetSection === 'clients') {
-            nextSection = (currentView === 'clients') ? 'billing' : 'clients';
+        if (targetSection === 'clients' || targetSection === 'separados') {
+            nextSection = (currentView === targetSection) ? 'billing' : targetSection;
         } else {
             nextSection = 'billing';
         }
@@ -1111,6 +1115,7 @@ function switchSection(targetSection) {
 
     // Ocultar todas las secciones primero
     billingSection?.classList.add('hidden');
+    separadosSeccion?.classList.add('hidden');
     clientesSeccion?.classList.add('hidden');
     secLegalWrapper?.classList.add('hidden');
     reportesSeccion?.classList.add('hidden');
@@ -1123,6 +1128,9 @@ function switchSection(targetSection) {
         setupHybridProductSelector();
         loadInvoiceHistory();
         setupClientSearch();
+    } else if (nextSection === 'separados') {
+        separadosSeccion?.classList.remove('hidden');
+        if (typeof inicializarModuloSeparados === 'function') inicializarModuloSeparados();
     } else if (nextSection === 'clients') {
         clientesSeccion?.classList.remove('hidden');
         if (typeof cargarClientes === 'function') cargarClientes();
@@ -1146,6 +1154,10 @@ function switchSection(targetSection) {
 // Event Listeners de las secciones
 document.getElementById('billingBtn')?.addEventListener('click', function () {
     switchSection('billing');
+});
+
+document.getElementById('separadosBtn')?.addEventListener('click', function () {
+    switchSection('separados');
 });
 
 document.getElementById('clientesBtn')?.addEventListener('click', function () {

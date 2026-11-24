@@ -380,15 +380,18 @@ table img.thumbnail {
     white-space: nowrap;
 }
 
-/* Estilos limpios para tablas del módulo de Reportes y Caja */
-#reportesSeccion table {
+/* Estilos limpios para tablas del módulo de Reportes y Caja y Separados */
+#reportesSeccion table,
+#separadosSeccion table {
     width: 100%;
     border-collapse: collapse;
     table-layout: auto;
 }
 
 #reportesSeccion table th,
-#reportesSeccion table td {
+#reportesSeccion table td,
+#separadosSeccion table th,
+#separadosSeccion table td {
     width: auto;
     min-width: auto;
     max-width: none;
@@ -400,7 +403,10 @@ table img.thumbnail {
 
 #reportesSeccion table td:nth-child(2),
 #reportesSeccion table td:nth-child(3),
-#reportesSeccion table td:last-child {
+#reportesSeccion table td:last-child,
+#separadosSeccion table td:nth-child(2),
+#separadosSeccion table td:nth-child(3),
+#separadosSeccion table td:last-child {
     white-space: normal;
 }
 

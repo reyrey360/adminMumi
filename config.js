@@ -29,7 +29,16 @@ const CONFIG = {
     
     // Almacenamiento local
     storageKey: 'muminita_factura_draft',
-    storageKeyAuditoria: 'muminita_auditoria'
+    storageKeyAuditoria: 'muminita_auditoria',
+
+    // Condiciones legales para Separados y Órdenes de Pedido
+    condicionesSeparado: `1. CONFECCIÓN EXACTA: La prenda se elabora estrictamente según las especificaciones descritas arriba (talla, color, diseño y medidas). Por tratarse de bienes personalizados o sobre medidas, una vez realizado el abono NO se aceptan cambios ni devoluciones de dinero por retracto (Art. 47, Ley 1480 de 2011).
+
+2. PLAZO Y SALDO: El saldo pendiente debe cancelarse a más tardar el [FECHA_LIMITE_PAGO]. Vencido este plazo (o pasados 15 días calendario tras notificar que la prenda está lista sin ser retirada), el taller podrá disponer de la prenda y retener el abono a título de indemnización por materiales y mano de obra (Art. 866, Código de Comercio).
+
+3. ACEPTACIÓN: El cliente declara haber verificado los datos de este comprobante en caja/pantalla. El pago del abono o la recepción de este documento constituye aceptación plena y vinculante de estas condiciones (Ley 527 de 1999).`,
+
+    clausulaEntregaFinal: 'Prenda revisada y entregada a entera satisfacción del cliente. Una vez retirada del establecimiento no se aceptan reclamos por modificaciones de diseño o talla.'
 };
 
 // Función para formatear moneda
