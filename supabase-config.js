@@ -7,10 +7,10 @@
 
 const SUPABASE_URL = (typeof CONFIG !== 'undefined' && CONFIG.supabaseUrl) 
     ? CONFIG.supabaseUrl 
-    : 'https://toryoblzisspbemtehcl.supabase.co';
+    : 'https://dsywgpgavmwbqwnyscne.supabase.co';
 const SUPABASE_ANON_KEY = (typeof CONFIG !== 'undefined' && CONFIG.supabaseAnonKey) 
     ? CONFIG.supabaseAnonKey 
-    : 'sb_publishable_0UVvh06wWLiIHg1e0msf7g_Qh9I4smr';
+    : 'sb_publishable_DYaKStQLVYEvnCYx5TxFRg_WPDb3ugV';
 
 // ==========================================
 // Tabla productos - SQL para crearla en Supabase
@@ -248,12 +248,51 @@ class SupabaseService {
         }
     }
 
-    // Subir imagen al Storage
+    // Subir imagen (usa Cloudinary si está configurado; de lo contrario Supabase Storage)
     async uploadImage(file, reference, accessToken) {
         try {
-            const fileName = `${reference}_${Date.now()}.${file.name.split('.').pop()}`;
+            const safeRef = String(reference || 'producto').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+            const cld = (typeof CONFIG !== 'undefined' && CONFIG.cloudinary) ? CONFIG.cloudinary : null;
+
+            if (cld && cld.cloudName && cld.uploadPreset) {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('upload_preset', cld.uploadPreset);
+                formData.append('public_id', `${safeRef}_${Date.now()}`);
+                if (cld.folder) {
+                    formData.append('folder', cld.folder);
+                }
+
+                const response = await fetch(
+                    `https://api.cloudinary.com/v1_1/${cld.cloudName}/image/upload`,
+                    {
+                        method: 'POST',
+                        body: formData
+                    }
+                );
+
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || !data.secure_url) {
+                    const msg = data?.error?.message || `HTTP ${response.status}`;
+                    console.error('Cloudinary upload error:', msg, data);
+                    throw new Error(`Error subiendo a Cloudinary: ${msg}`);
+                }
+
+                return data.secure_url;
+            }
+
+            const extFromType = file.type === 'image/webp'
+                ? 'webp'
+                : (file.type === 'image/jpeg' ? 'jpg' : null);
+            const extFromName = (file.name && file.name.includes('.'))
+                ? file.name.split('.').pop().toLowerCase()
+                : 'webp';
+            const ext = extFromType || extFromName || 'webp';
+            const fileName = `${safeRef}_${Date.now()}.${ext}`;
+
             const formData = new FormData();
-            formData.append('file', file);
+            formData.append('cacheControl', '31536000');
+            formData.append('file', file, fileName);
             formData.append('path', fileName);
             formData.append('upsert', 'true');
 
@@ -283,10 +322,13 @@ class SupabaseService {
         }
     }
 
-    // Eliminar imagen del Storage
+    // Eliminar imagen del Storage (solo aplica si la URL pertenece a Supabase Storage)
     async deleteImage(imageUrl) {
         try {
             if (!imageUrl) return true;
+            if (!imageUrl.includes(`${this.url}/storage/v1/object/`)) {
+                return true;
+            }
             
             // Extraer nombre del archivo de la URL
             const fileName = imageUrl.split('/').pop();

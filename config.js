@@ -6,8 +6,15 @@
 // Credenciales y URLs de Supabase
 const CONFIG = {
     // Supabase
-    supabaseUrl: 'https://toryoblzisspbemtehcl.supabase.co',
-    supabaseAnonKey: 'sb_publishable_0UVvh06wWLiIHg1e0msf7g_Qh9I4smr',
+    supabaseUrl: 'https://dsywgpgavmwbqwnyscne.supabase.co',
+    supabaseAnonKey: 'sb_publishable_DYaKStQLVYEvnCYx5TxFRg_WPDb3ugV',
+
+    // Cloudinary (Almacenamiento de imágenes - Unsigned Upload)
+    cloudinary: {
+        cloudName: 'h5n5s0eq',
+        uploadPreset: 'muminita',
+        folder: 'muminita/productos'
+    },
     
      // Configuración de facturación
     iva: 0, // Porcentaje de IVA (0% = sin IVA)

@@ -102,7 +102,7 @@ const DUMMY_PRODUCTS = [
 // UTILIDADES - Imagenes de Supabase Storage
 // ==========================================
 
-const ADMIN_SUPABASE_STORAGE_URL = 'https://toryoblzisspbemtehcl.supabase.co/storage/v1/object/public/productos';
+const ADMIN_SUPABASE_STORAGE_URL = 'https://dsywgpgavmwbqwnyscne.supabase.co/storage/v1/object/public/productos';
 
 // Helper: Convertir nombres de archivo a URL de Supabase Storage
 function formatAdminImage(url) {
@@ -682,11 +682,171 @@ function renderTable() {
 
 var productModal = document.getElementById('productModal');
 var productForm = document.getElementById('productForm');
+var productImageFileInput = document.getElementById('productImageFile');
+var imageCompressionInfoEl = document.getElementById('imageCompressionInfo');
+var pendingCompressedImage = null;
+
+function formatBytesReadable(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB';
+    if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    return (bytes / 1024).toFixed(1) + ' KB';
+}
+
+function resetImageCompressionUI() {
+    pendingCompressedImage = null;
+    if (imageCompressionInfoEl) {
+        imageCompressionInfoEl.textContent = '';
+        imageCompressionInfoEl.classList.add('hidden');
+    }
+}
+
+function canvasToBlobPromise(canvas, mimeType, quality) {
+    return new Promise(function (resolve) {
+        canvas.toBlob(function (blob) {
+            resolve(blob);
+        }, mimeType, quality);
+    });
+}
+
+function loadImageElementFromFile(file) {
+    return new Promise(function (resolve, reject) {
+        var objectUrl = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () {
+            URL.revokeObjectURL(objectUrl);
+            resolve(img);
+        };
+        img.onerror = function (err) {
+            URL.revokeObjectURL(objectUrl);
+            reject(err || new Error('No se pudo leer la imagen seleccionada'));
+        };
+        img.src = objectUrl;
+    });
+}
+
+/**
+ * Redimensiona proporcionalmente (máx. 800px) y comprime la imagen en el cliente a WebP (fallback JPEG).
+ */
+async function compressProductImage(file, options) {
+    var opts = options || {};
+    var maxDimension = opts.maxDimension || 800;
+    var baseQuality = opts.quality || 0.75;
+    var targetMaxBytes = opts.targetMaxBytes || 150 * 1024;
+
+    var img = await loadImageElementFromFile(file);
+    var origW = img.naturalWidth || img.width;
+    var origH = img.naturalHeight || img.height;
+    var scale = Math.min(1, maxDimension / Math.max(origW, origH));
+    var targetW = Math.max(1, Math.round(origW * scale));
+    var targetH = Math.max(1, Math.round(origH * scale));
+
+    var canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    var ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    // Intentar WebP al 75%; si el navegador no soporta WebP, usar JPEG al 75%
+    var mimeType = 'image/webp';
+    var blob = await canvasToBlobPromise(canvas, mimeType, baseQuality);
+    if (!blob || blob.type !== 'image/webp') {
+        mimeType = 'image/jpeg';
+        blob = await canvasToBlobPromise(canvas, mimeType, baseQuality);
+    }
+
+    // Ajuste suave si aún supera los 150 KB
+    var fallbackQualities = [0.65, 0.55];
+    for (var i = 0; i < fallbackQualities.length && blob && blob.size > targetMaxBytes; i++) {
+        var nextBlob = await canvasToBlobPromise(canvas, mimeType, fallbackQualities[i]);
+        if (nextBlob && nextBlob.size < blob.size) {
+            blob = nextBlob;
+        }
+    }
+
+    if (!blob) {
+        throw new Error('No se pudo comprimir la imagen');
+    }
+
+    var ext = mimeType === 'image/webp' ? 'webp' : 'jpg';
+    var baseName = (file.name || 'producto').replace(/\.[^/.]+$/, '');
+    var compressedFile = new File([blob], baseName + '.' + ext, {
+        type: mimeType,
+        lastModified: Date.now()
+    });
+
+    var savedBytes = Math.max(0, file.size - compressedFile.size);
+    var savedPercent = file.size > 0 ? Math.round((savedBytes / file.size) * 100) : 0;
+
+    return {
+        sourceFile: file,
+        file: compressedFile,
+        originalSize: file.size,
+        compressedSize: compressedFile.size,
+        originalWidth: origW,
+        originalHeight: origH,
+        width: targetW,
+        height: targetH,
+        format: ext.toUpperCase(),
+        savedPercent: savedPercent
+    };
+}
+
+if (productImageFileInput) {
+    productImageFileInput.addEventListener('change', async function (e) {
+        var selected = e.target.files && e.target.files[0];
+        if (!selected) {
+            resetImageCompressionUI();
+            return;
+        }
+        if (imageCompressionInfoEl) {
+            imageCompressionInfoEl.classList.remove('hidden');
+            imageCompressionInfoEl.style.background = '#eef5ff';
+            imageCompressionInfoEl.style.borderColor = '#b6d4fe';
+            imageCompressionInfoEl.style.color = '#084298';
+            imageCompressionInfoEl.textContent = 'Optimizando imagen...';
+        }
+        try {
+            var res = await compressProductImage(selected);
+            pendingCompressedImage = res;
+            console.log(
+                '[Optimización Imagen]',
+                res.originalWidth + 'x' + res.originalHeight + ' → ' + res.width + 'x' + res.height,
+                '| Original:', formatBytesReadable(res.originalSize),
+                '→ Comprimido (' + res.format + '):', formatBytesReadable(res.compressedSize),
+                '| Ahorro:', res.savedPercent + '%'
+            );
+            if (imageCompressionInfoEl) {
+                imageCompressionInfoEl.classList.remove('hidden');
+                imageCompressionInfoEl.style.background = '#eefaf3';
+                imageCompressionInfoEl.style.borderColor = '#b7e4c7';
+                imageCompressionInfoEl.style.color = '#1b4332';
+                imageCompressionInfoEl.innerHTML =
+                    '<strong>Lista para subir (' + res.format + ' · ' + res.width + '×' + res.height + 'px):</strong> ' +
+                    'Original <b>' + formatBytesReadable(res.originalSize) + '</b> → ' +
+                    'Comprimido <b>' + formatBytesReadable(res.compressedSize) + '</b> ' +
+                    '<span>(Ahorro: ' + res.savedPercent + '%)</span>';
+            }
+        } catch (err) {
+            console.error('Error optimizando imagen:', err);
+            pendingCompressedImage = null;
+            if (imageCompressionInfoEl) {
+                imageCompressionInfoEl.classList.remove('hidden');
+                imageCompressionInfoEl.style.background = '#fff3cd';
+                imageCompressionInfoEl.style.borderColor = '#ffecb5';
+                imageCompressionInfoEl.style.color = '#664d03';
+                imageCompressionInfoEl.textContent = 'No se pudo pre-comprimir; se intentará al guardar.';
+            }
+        }
+    });
+}
 
 function closeProductModal() {
     productModal.classList.add('hidden');
     productModal.classList.remove('active');
     productForm.reset();
+    resetImageCompressionUI();
     editingProductId = null;
 }
 
@@ -694,6 +854,7 @@ function openProductModal() {
     document.getElementById('modalTitle').textContent = 'Nuevo Producto';
     editingProductId = null;
     productForm.reset();
+    resetImageCompressionUI();
     productModal.classList.remove('hidden');
     productModal.classList.add('active');
 }
@@ -718,11 +879,30 @@ productForm.addEventListener('submit', async function (e) {
     var imageFile = document.getElementById('productImageFile').files[0];
     var image = document.getElementById('productImage').value.trim();
 
-    // Si hay un archivo seleccionado, subirlo a Supabase Storage
+    // Si hay un archivo seleccionado, comprimir (máx 800px, WebP 75%) y subir a Supabase Storage
     if (imageFile) {
-        showToast('Subiendo imagen...', 'info');
+        var fileToUpload = imageFile;
+        try {
+            var compResult = (pendingCompressedImage && pendingCompressedImage.sourceFile === imageFile)
+                ? pendingCompressedImage
+                : await compressProductImage(imageFile);
+            fileToUpload = compResult.file;
+            console.log(
+                '[Subida Optimizada]',
+                'Original:', formatBytesReadable(compResult.originalSize),
+                '→ Subiendo (' + compResult.format + '):', formatBytesReadable(compResult.compressedSize),
+                '| Ahorro:', compResult.savedPercent + '%'
+            );
+            showToast(
+                'Subiendo ' + compResult.format + ' (' + formatBytesReadable(compResult.compressedSize) + ', -' + compResult.savedPercent + '%)...',
+                'info'
+            );
+        } catch (compErr) {
+            console.warn('No se pudo comprimir la imagen, subiendo archivo original:', compErr);
+            showToast('Subiendo imagen...', 'info');
+        }
         var token = localStorage.getItem('supabase_session_token');
-        var imageUrl = await supabase.uploadImage(imageFile, referencia, token);
+        var imageUrl = await supabase.uploadImage(fileToUpload, referencia, token);
         if (imageUrl) {
             image = imageUrl;
             showToast('Imagen subida correctamente', 'success');
@@ -853,6 +1033,8 @@ function editProduct(id) {
         document.getElementById('productPrice').value = product.precio || '';
         document.getElementById('productStock').value = product.stock || '';
         document.getElementById('productImage').value = product.imagen || '';
+        if (productImageFileInput) productImageFileInput.value = '';
+        resetImageCompressionUI();
         document.getElementById('productDescription').value = product.descripcion || '';
         document.getElementById('productEtiqueta').value = product.etiqueta || '';
         document.getElementById('productTallas').value = product.tallas || '';
@@ -2333,13 +2515,13 @@ window.imprimirCertificadoLey1581 = (id) => {
 window.viewInvoice = async function(id) {
     try {
         const response = await fetch(
-            `https://toryoblzisspbemtehcl.supabase.co/rest/v1/facturas?id=eq.${id}`,
+            `https://dsywgpgavmwbqwnyscne.supabase.co/rest/v1/facturas?id=eq.${id}`,
             {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    'apikey': 'sb_publishable_0UVvh06wWLiIHg1e0msf7g_Qh9I4smr',
-                    'Authorization': 'Bearer sb_publishable_0UVvh06wWLiIHg1e0msf7g_Qh9I4smr'
+                    'apikey': 'sb_publishable_DYaKStQLVYEvnCYx5TxFRg_WPDb3ugV',
+                    'Authorization': 'Bearer sb_publishable_DYaKStQLVYEvnCYx5TxFRg_WPDb3ugV'
                 }
             }
         );
